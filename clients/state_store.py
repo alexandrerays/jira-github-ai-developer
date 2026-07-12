@@ -1,0 +1,9 @@
+from typing import Protocol
+
+from persistence.models import ExecutionRecord
+
+
+class StateStore(Protocol):
+    async def save(self, record: ExecutionRecord) -> None: ...
+    async def get(self, execution_id: str) -> ExecutionRecord | None: ...
+    async def update(self, record: ExecutionRecord) -> None: ...
