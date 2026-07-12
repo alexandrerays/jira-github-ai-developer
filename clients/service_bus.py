@@ -1,4 +1,5 @@
 import asyncio
+import json
 from typing import Protocol
 
 from config.logging import get_logger
@@ -35,3 +36,64 @@ class InMemoryQueue:
             return await asyncio.wait_for(self._queue.get(), timeout=5.0)
         except TimeoutError:
             return None
+
+
+class ServiceBusSender:
+    """Azure Service Bus sender implementation."""
+
+    def __init__(self, connection_string: str, queue_name: str) -> None:
+        self._connection_string = connection_string
+        self._queue_name = queue_name
+
+    async def send(self, message: dict) -> None:
+        from azure.servicebus import ServiceBusMessage
+        from azure.servicebus.aio import ServiceBusClient
+
+        async with ServiceBusClient.from_connection_string(
+            self._connection_string
+        ) as client:
+            async with client.get_queue_sender(self._queue_name) as sender:
+                body = json.dumps(message)
+                sb_message = ServiceBusMessage(
+                    body=body,
+                    message_id=message.get("execution_id", ""),
+                    subject=message.get("jira_issue_key", ""),
+                )
+                await sender.send_messages(sb_message)
+                logger.info(
+                    "message_sent_to_service_bus",
+                    execution_id=message.get("execution_id"),
+                    queue=self._queue_name,
+                )
+
+
+class ServiceBusReceiver:
+    """Azure Service Bus receiver implementation."""
+
+    def __init__(self, connection_string: str, queue_name: str) -> None:
+        self._connection_string = connection_string
+        self._queue_name = queue_name
+
+    async def receive(self) -> dict | None:
+        from azure.servicebus.aio import ServiceBusClient
+
+        async with ServiceBusClient.from_connection_string(
+            self._connection_string
+        ) as client:
+            async with client.get_queue_receiver(
+                self._queue_name, max_wait_time=10
+            ) as receiver:
+                messages = await receiver.receive_messages(
+                    max_message_count=1, max_wait_time=10
+                )
+                if not messages:
+                    return None
+
+                msg = messages[0]
+                body = json.loads(str(msg))
+                await receiver.complete_message(msg)
+                logger.info(
+                    "message_received_from_service_bus",
+                    execution_id=body.get("execution_id"),
+                )
+                return body

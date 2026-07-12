@@ -16,7 +16,7 @@ logger = get_logger(__name__)
 
 
 async def _worker_loop() -> None:
-    """Background task consuming the in-memory queue."""
+    """Background task consuming the in-memory queue (local dev only)."""
     orchestrator = Orchestrator(settings)
     queue = get_queue_instance()
     logger.info("worker_loop_started")
@@ -29,9 +29,12 @@ async def _worker_loop() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("webhook_api_started", environment=settings.environment)
-    task = asyncio.create_task(_worker_loop())
+    task = None
+    if not settings.azure_service_bus_connection_string:
+        task = asyncio.create_task(_worker_loop())
     yield
-    task.cancel()
+    if task:
+        task.cancel()
 
 
 app = FastAPI(
