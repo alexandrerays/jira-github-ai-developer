@@ -37,6 +37,8 @@ def configure_logging(log_level: str = "INFO") -> None:
     root_logger.setLevel(getattr(logging, log_level.upper(), logging.INFO))
 
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+    logging.getLogger("azure").setLevel(logging.WARNING)
+    logging.getLogger("uamqp").setLevel(logging.WARNING)
 
 
 def get_logger(name: str) -> structlog.stdlib.BoundLogger:

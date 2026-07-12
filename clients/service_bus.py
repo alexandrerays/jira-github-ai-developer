@@ -90,7 +90,8 @@ class ServiceBusReceiver:
                     return None
 
                 msg = messages[0]
-                body = json.loads(str(msg))
+                raw_body = b"".join(msg.body)
+                body = json.loads(raw_body.decode("utf-8"))
                 await receiver.complete_message(msg)
                 logger.info(
                     "message_received_from_service_bus",

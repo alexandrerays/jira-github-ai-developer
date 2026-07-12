@@ -22,8 +22,6 @@ def _validate_plan(plan: ImplementationPlan, repo_files: list[str]) -> list[str]
     for file in plan.files_to_modify:
         if is_path_blocked(file.path):
             issues.append(f"Blocked path: {file.path}")
-        if file.path not in repo_files and not file.purpose.lower().startswith("create"):
-            issues.append(f"File does not exist: {file.path}")
 
     for path in plan.files_to_read:
         if path not in repo_files:
