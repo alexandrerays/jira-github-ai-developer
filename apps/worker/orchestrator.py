@@ -293,15 +293,14 @@ class Orchestrator:
         has_requirements = (clone_dir / "requirements.txt").exists()
 
         if has_pyproject:
-            cmd = "pip install -e '.[dev]'"
+            args = ["pip", "install", "-e", ".[dev]"]
         elif has_requirements:
-            cmd = "pip install -r requirements.txt"
+            args = ["pip", "install", "-r", "requirements.txt"]
         else:
             return
 
         process = await asyncio.create_subprocess_exec(
-            *["pip", "install", "-e", ".[dev]"] if has_pyproject
-            else ["pip", "install", "-r", "requirements.txt"],
+            *args,
             cwd=str(clone_dir),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,

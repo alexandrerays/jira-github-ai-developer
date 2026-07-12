@@ -1,4 +1,4 @@
-.PHONY: install lint format test run-webhook run-worker run-mcp docker-build docker-up eval deploy-dev clean
+.PHONY: install lint format test run-webhook run-worker run-mcp docker-build docker-up eval deploy-dev clean acr-login acr-push
 
 install:
 	pip install -e ".[dev]"
@@ -38,6 +38,21 @@ eval:
 
 deploy-dev:
 	./infra/scripts/deploy.sh dev
+
+# Azure Container Registry
+ACR_NAME ?= $(error Set ACR_NAME, e.g. make acr-push ACR_NAME=myregistry)
+ACR_TAG ?= latest
+
+acr-login:
+	az acr login --name $(ACR_NAME)
+
+acr-push: acr-login
+	docker build -f Dockerfile.webhook -t $(ACR_NAME).azurecr.io/webhook-api:$(ACR_TAG) .
+	docker build -f Dockerfile.worker -t $(ACR_NAME).azurecr.io/worker:$(ACR_TAG) .
+	docker build -f Dockerfile.mcp -t $(ACR_NAME).azurecr.io/mcp-server:$(ACR_TAG) .
+	docker push $(ACR_NAME).azurecr.io/webhook-api:$(ACR_TAG)
+	docker push $(ACR_NAME).azurecr.io/worker:$(ACR_TAG)
+	docker push $(ACR_NAME).azurecr.io/mcp-server:$(ACR_TAG)
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
