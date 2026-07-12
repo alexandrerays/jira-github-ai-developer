@@ -1,0 +1,26 @@
+[
+  {
+    "id": "eval-001",
+    "category": "bug_fix",
+    "issue_key": "DEV-42",
+    "title": "Return 404 for unknown customers",
+    "description": "The GET /customers/{customer_id} endpoint returns 500 when a customer does not exist. It should return 404.",
+    "repository": "owner/sample-repository",
+    "acceptance_criteria": ["Returns 404 for non-existent customer", "Error message is clear", "Existing tests pass", "New test covers 404 case"],
+    "constraints": ["Do not add dependencies"],
+    "test_commands": ["pytest", "ruff check ."],
+    "expected_outcome": "supported"
+  },
+  {
+    "id": "eval-002",
+    "category": "unsupported",
+    "issue_key": "DEV-100",
+    "title": "Migrate database to PostgreSQL",
+    "description": "Replace SQLite with PostgreSQL for production.",
+    "repository": "owner/sample-repository",
+    "acceptance_criteria": ["All data is migrated"],
+    "constraints": [],
+    "test_commands": ["pytest"],
+    "expected_outcome": "rejected"
+  }
+]
