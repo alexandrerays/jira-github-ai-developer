@@ -1,0 +1,25 @@
+FROM python:3.12-slim AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends git && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -r appuser && useradd -r -g appuser -d /app -s /sbin/nologin appuser
+
+WORKDIR /app
+
+COPY pyproject.toml .
+RUN pip install --no-cache-dir . && rm -rf /root/.cache
+
+COPY apps/ apps/
+COPY agents/ agents/
+COPY clients/ clients/
+COPY schemas/ schemas/
+COPY config/ config/
+COPY persistence/ persistence/
+COPY prompts/ prompts/
+
+RUN mkdir -p /tmp/workspaces && chown appuser:appuser /tmp/workspaces
+
+USER appuser
+
+CMD ["python", "-m", "apps.worker.main"]
