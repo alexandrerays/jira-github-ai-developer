@@ -28,48 +28,33 @@ class PatchValidator:
 
         if len(modified_files) > self.max_files:
             raise PatchValidationError(
-                f"Patch modifies {len(modified_files)} files "
-                f"(max {self.max_files})"
+                f"Patch modifies {len(modified_files)} files (max {self.max_files})"
             )
 
         if line_count > self.max_lines:
-            raise PatchValidationError(
-                f"Patch has {line_count} lines (max {self.max_lines})"
-            )
+            raise PatchValidationError(f"Patch has {line_count} lines (max {self.max_lines})")
 
         for file_path in modified_files:
             if file_path.startswith("/"):
-                raise PatchValidationError(
-                    f"Absolute path not allowed: {file_path}"
-                )
+                raise PatchValidationError(f"Absolute path not allowed: {file_path}")
             if ".." in file_path:
-                raise PatchValidationError(
-                    f"Path traversal not allowed: {file_path}"
-                )
+                raise PatchValidationError(f"Path traversal not allowed: {file_path}")
             if is_path_blocked(file_path):
-                raise PatchValidationError(
-                    f"Blocked path: {file_path}"
-                )
+                raise PatchValidationError(f"Blocked path: {file_path}")
             if allowed_files and file_path not in allowed_files:
-                raise PatchValidationError(
-                    f"File not in approved plan: {file_path}"
-                )
+                raise PatchValidationError(f"File not in approved plan: {file_path}")
 
         return modified_files
 
     async def apply(self, patch_content: str, workspace_dir: Path) -> None:
         """Apply patch with git apply after check passes."""
         # First do a dry-run check
-        check_result = await self._run_git_apply(
-            patch_content, workspace_dir, check_only=True
-        )
+        check_result = await self._run_git_apply(patch_content, workspace_dir, check_only=True)
         if check_result != 0:
             raise PatchValidationError("git apply --check failed")
 
         # Actually apply
-        apply_result = await self._run_git_apply(
-            patch_content, workspace_dir, check_only=False
-        )
+        apply_result = await self._run_git_apply(patch_content, workspace_dir, check_only=False)
         if apply_result != 0:
             raise PatchValidationError("git apply failed")
 

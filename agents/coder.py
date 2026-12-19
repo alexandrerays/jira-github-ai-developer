@@ -32,7 +32,7 @@ class CoderAgent:
         plan_str = (
             f"Summary: {plan.summary}\n"
             f"Steps:\n"
-            + "\n".join(f"  {i+1}. {s}" for i, s in enumerate(plan.implementation_steps))
+            + "\n".join(f"  {i + 1}. {s}" for i, s in enumerate(plan.implementation_steps))
             + "\nFiles to modify:\n"
             + "\n".join(f"  - {f.path}: {f.purpose}" for f in plan.files_to_modify)
         )
@@ -50,10 +50,7 @@ class CoderAgent:
         )
 
         if previous_error:
-            user_prompt += (
-                f"\n\nPREVIOUS ATTEMPT FAILED. Fix these errors:\n"
-                f"{previous_error}\n"
-            )
+            user_prompt += f"\n\nPREVIOUS ATTEMPT FAILED. Fix these errors:\n{previous_error}\n"
 
         user_prompt += "\nReturn ONLY a valid unified diff."
 
@@ -79,7 +76,7 @@ def _clean_diff(diff: str) -> str:
     stripped = diff.strip()
     if stripped.startswith("```"):
         first_newline = stripped.index("\n")
-        stripped = stripped[first_newline + 1:]
+        stripped = stripped[first_newline + 1 :]
         if stripped.endswith("```"):
             stripped = stripped[:-3].strip()
 

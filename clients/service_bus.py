@@ -49,9 +49,7 @@ class ServiceBusSender:
         from azure.servicebus import ServiceBusMessage
         from azure.servicebus.aio import ServiceBusClient
 
-        async with ServiceBusClient.from_connection_string(
-            self._connection_string
-        ) as client:
+        async with ServiceBusClient.from_connection_string(self._connection_string) as client:
             async with client.get_queue_sender(self._queue_name) as sender:
                 body = json.dumps(message)
                 sb_message = ServiceBusMessage(
@@ -77,15 +75,9 @@ class ServiceBusReceiver:
     async def receive(self) -> dict | None:
         from azure.servicebus.aio import ServiceBusClient
 
-        async with ServiceBusClient.from_connection_string(
-            self._connection_string
-        ) as client:
-            async with client.get_queue_receiver(
-                self._queue_name, max_wait_time=10
-            ) as receiver:
-                messages = await receiver.receive_messages(
-                    max_message_count=1, max_wait_time=10
-                )
+        async with ServiceBusClient.from_connection_string(self._connection_string) as client:
+            async with client.get_queue_receiver(self._queue_name, max_wait_time=10) as receiver:
+                messages = await receiver.receive_messages(max_message_count=1, max_wait_time=10)
                 if not messages:
                     return None
 
