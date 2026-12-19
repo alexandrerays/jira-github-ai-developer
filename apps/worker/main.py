@@ -12,9 +12,7 @@ logger = get_logger(__name__)
 
 def _build_receiver() -> InMemoryQueue | ServiceBusReceiver:
     if settings.azure_service_bus_connection_string:
-        logger.info(
-            "using_service_bus_receiver", queue=settings.azure_service_bus_queue
-        )
+        logger.info("using_service_bus_receiver", queue=settings.azure_service_bus_queue)
         return ServiceBusReceiver(
             connection_string=settings.azure_service_bus_connection_string,
             queue_name=settings.azure_service_bus_queue,

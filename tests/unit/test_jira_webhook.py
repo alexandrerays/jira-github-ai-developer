@@ -51,9 +51,7 @@ async def test_ai_ready_transition_accepted(client):
 @pytest.mark.asyncio
 async def test_irrelevant_status_transition_ignored(client):
     async with client:
-        response = await client.post(
-            "/webhooks/jira", json=_make_payload(to_status="In Progress")
-        )
+        response = await client.post("/webhooks/jira", json=_make_payload(to_status="In Progress"))
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ignored"

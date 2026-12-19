@@ -60,9 +60,7 @@ class Orchestrator:
         workspace = None
         try:
             # 1. Transition to AI Working
-            await self._jira.transition_issue(
-                issue_key, self._settings.jira_status_ai_working
-            )
+            await self._jira.transition_issue(issue_key, self._settings.jira_status_ai_working)
 
             # 2. Load Jira issue
             task = await self._jira.get_issue(issue_key)
@@ -84,8 +82,7 @@ class Orchestrator:
                 if triage_result.requires_clarification:
                     await self._jira.add_comment(
                         issue_key,
-                        f"Clarification needed: "
-                        f"{triage_result.clarification_question}",
+                        f"Clarification needed: {triage_result.clarification_question}",
                     )
                     await self._jira.transition_issue(
                         issue_key, self._settings.jira_status_clarification
@@ -96,9 +93,7 @@ class Orchestrator:
                         issue_key,
                         f"Task not supported: {reasons}",
                     )
-                    await self._jira.transition_issue(
-                        issue_key, self._settings.jira_status_failed
-                    )
+                    await self._jira.transition_issue(issue_key, self._settings.jira_status_failed)
                 return
 
             # 5. Clone repository
@@ -132,9 +127,7 @@ class Orchestrator:
                 )
                 return
 
-            files_desc = "\n".join(
-                f"- {f.path}: {f.purpose}" for f in plan.files_to_modify
-            )
+            files_desc = "\n".join(f"- {f.path}: {f.purpose}" for f in plan.files_to_modify)
             await self._jira.add_comment(
                 issue_key,
                 f"Implementation plan created.\n\n"
@@ -224,9 +217,7 @@ class Orchestrator:
                     f"Issues: {issues_str}\n\n"
                     f"No pull request was created.",
                 )
-                await self._jira.transition_issue(
-                    issue_key, self._settings.jira_status_failed
-                )
+                await self._jira.transition_issue(issue_key, self._settings.jira_status_failed)
                 return
 
             # 10. Create branch, commit, push
@@ -256,9 +247,7 @@ class Orchestrator:
                 f"Reviewer: approved (confidence {review.confidence})\n\n"
                 f"Awaiting human review.",
             )
-            await self._jira.transition_issue(
-                issue_key, self._settings.jira_status_pr_ready
-            )
+            await self._jira.transition_issue(issue_key, self._settings.jira_status_pr_ready)
 
             logger.info(
                 "orchestrator_completed",
@@ -273,13 +262,9 @@ class Orchestrator:
             try:
                 await self._jira.add_comment(
                     issue_key,
-                    f"AI execution failed.\n\n"
-                    f"Execution ID: {execution_id}\n"
-                    f"Error: {error_msg}",
+                    f"AI execution failed.\n\nExecution ID: {execution_id}\nError: {error_msg}",
                 )
-                await self._jira.transition_issue(
-                    issue_key, self._settings.jira_status_failed
-                )
+                await self._jira.transition_issue(issue_key, self._settings.jira_status_failed)
             except Exception as jira_exc:
                 logger.error("jira_failure_update_failed", error=str(jira_exc))
 

@@ -35,9 +35,7 @@ class PlannerAgent:
         self.client = client
         self.system_prompt = PROMPT_PATH.read_text()
 
-    async def run(
-        self, task: JiraTask, repo_context: dict
-    ) -> ImplementationPlan:
+    async def run(self, task: JiraTask, repo_context: dict) -> ImplementationPlan:
         logger.info("planner_agent_started", issue_key=task.issue_key)
 
         repo_files = repo_context.get("files", [])
@@ -74,9 +72,7 @@ class PlannerAgent:
                 issue_key=task.issue_key,
                 issues=issues,
             )
-            raise PlanValidationError(
-                f"Plan has validation issues: {'; '.join(issues)}"
-            )
+            raise PlanValidationError(f"Plan has validation issues: {'; '.join(issues)}")
 
         logger.info(
             "planner_agent_completed",

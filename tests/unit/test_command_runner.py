@@ -1,4 +1,3 @@
-
 import pytest
 
 from apps.worker.command_runner import CommandNotAllowedError, CommandRunner

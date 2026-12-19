@@ -56,10 +56,7 @@ def test_file_not_in_plan_rejected(validator):
 
 def test_too_many_files_rejected():
     validator = PatchValidator(max_files=1, max_lines=500)
-    patch = (
-        "+++ b/file1.py\n@@ -1 +1 @@\n-a\n+b\n"
-        "+++ b/file2.py\n@@ -1 +1 @@\n-c\n+d\n"
-    )
+    patch = "+++ b/file1.py\n@@ -1 +1 @@\n-a\n+b\n+++ b/file2.py\n@@ -1 +1 @@\n-c\n+d\n"
     with pytest.raises(PatchValidationError, match="modifies 2 files"):
         validator.validate(patch, ["file1.py", "file2.py"])
 

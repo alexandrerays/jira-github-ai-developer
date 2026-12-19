@@ -22,9 +22,7 @@ class AgentClient(Protocol):
 class FoundryAgentClient:
     """Azure OpenAI implementation of the AgentClient protocol."""
 
-    def __init__(
-        self, endpoint: str, model_deployment: str, api_key: str = ""
-    ) -> None:
+    def __init__(self, endpoint: str, model_deployment: str, api_key: str = "") -> None:
         self._endpoint = endpoint
         self._model = model_deployment
         self._api_key = api_key
@@ -79,7 +77,7 @@ def _extract_json(text: str) -> str:
     stripped = text.strip()
     if stripped.startswith("```"):
         first_newline = stripped.index("\n")
-        stripped = stripped[first_newline + 1:]
+        stripped = stripped[first_newline + 1 :]
         if stripped.endswith("```"):
             stripped = stripped[:-3].strip()
     return stripped
