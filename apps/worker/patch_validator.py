@@ -85,14 +85,28 @@ class PatchValidator:
         return process.returncode or 0
 
     def _extract_files(self, patch_content: str) -> list[str]:
-        """Extract modified file paths from unified diff."""
+        """Extract every path a unified diff touches: modified, deleted, renamed or copied."""
         files: list[str] = []
-        for line in patch_content.splitlines():
-            if line.startswith("+++ /dev/null"):
-                continue
-            if line.startswith("+++ b/"):
-                files.append(line[6:])
-            elif line.startswith("+++ "):
-                # Raw path — keep as-is for validation (catches absolute paths)
-                files.append(line[4:])
+        lines = patch_content.splitlines()
+        for index, line in enumerate(lines):
+            path: str | None = None
+            if line.startswith("+++ "):
+                path = self._strip_diff_prefix(line[4:], "b/")
+            elif line.startswith("--- "):
+                # Only a header when paired with "+++"; a removed "-- text" line is not.
+                next_line = lines[index + 1] if index + 1 < len(lines) else ""
+                if next_line.startswith("+++ "):
+                    path = self._strip_diff_prefix(line[4:], "a/")
+            else:
+                for header in ("rename from ", "rename to ", "copy from ", "copy to "):
+                    if line.startswith(header):
+                        path = line[len(header) :]
+                        break
+            if path is not None and path != "/dev/null":
+                files.append(path)
         return list(dict.fromkeys(files))
+
+    @staticmethod
+    def _strip_diff_prefix(path: str, prefix: str) -> str:
+        # Raw paths are kept as-is for validation (catches absolute paths)
+        return path[len(prefix) :] if path.startswith(prefix) else path
