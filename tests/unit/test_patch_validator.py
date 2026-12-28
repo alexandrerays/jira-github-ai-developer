@@ -66,3 +66,46 @@ def test_too_many_lines_rejected():
     patch = "+++ b/file.py\n" + "\n".join([f"+line{i}" for i in range(10)])
     with pytest.raises(PatchValidationError, match="lines"):
         validator.validate(patch, ["file.py"])
+
+
+def test_deleted_blocked_file_rejected(validator):
+    patch = (
+        "diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n"
+        "deleted file mode 100644\n"
+        "--- a/.github/workflows/ci.yml\n"
+        "+++ /dev/null\n"
+        "@@ -1,2 +0,0 @@\n"
+        "-name: CI\n"
+        "-on: push\n"
+    )
+    with pytest.raises(PatchValidationError, match="Blocked path"):
+        validator.validate(patch, [])
+
+
+def test_deleted_file_not_in_plan_rejected(validator):
+    patch = "--- a/app/billing.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n"
+    with pytest.raises(PatchValidationError, match="not in approved plan"):
+        validator.validate(patch, ["app/customers.py"])
+
+
+def test_deleted_file_in_plan_allowed(validator):
+    patch = "--- a/app/legacy.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n"
+    assert validator.validate(patch, ["app/legacy.py"]) == ["app/legacy.py"]
+
+
+def test_renamed_blocked_file_rejected(validator):
+    patch = (
+        "diff --git a/.env b/config.txt\n"
+        "similarity index 100%\n"
+        "rename from .env\n"
+        "rename to config.txt\n"
+    )
+    with pytest.raises(PatchValidationError, match="Blocked path"):
+        validator.validate(patch, [])
+
+
+def test_removed_line_starting_with_dashes_is_not_a_path(validator):
+    patch = (
+        "--- a/app/queries.py\n+++ b/app/queries.py\n@@ -1,2 +1 @@\n--- old comment\n SELECT 1\n"
+    )
+    assert validator.validate(patch, ["app/queries.py"]) == ["app/queries.py"]
