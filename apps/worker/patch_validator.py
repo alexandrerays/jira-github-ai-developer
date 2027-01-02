@@ -91,22 +91,61 @@ class PatchValidator:
         for index, line in enumerate(lines):
             path: str | None = None
             if line.startswith("+++ "):
-                path = self._strip_diff_prefix(line[4:], "b/")
+                path = self._strip_diff_prefix(self._parse_header_path(line[4:]), "b/")
             elif line.startswith("--- "):
                 # Only a header when paired with "+++"; a removed "-- text" line is not.
                 next_line = lines[index + 1] if index + 1 < len(lines) else ""
                 if next_line.startswith("+++ "):
-                    path = self._strip_diff_prefix(line[4:], "a/")
+                    path = self._strip_diff_prefix(self._parse_header_path(line[4:]), "a/")
             else:
                 for header in ("rename from ", "rename to ", "copy from ", "copy to "):
                     if line.startswith(header):
-                        path = line[len(header) :]
+                        path = self._parse_header_path(line[len(header) :])
                         break
             if path is not None and path != "/dev/null":
                 files.append(path)
         return list(dict.fromkeys(files))
 
     @staticmethod
+    def _parse_header_path(raw: str) -> str:
+        """Read a header path the way git apply does.
+
+        git accepts a C-quoted path ("a/caf\\303\\251.md") and ignores a tab and
+        timestamp after an unquoted one, so both must be undone before checking.
+        """
+        if raw.startswith('"'):
+            end = 1
+            while end < len(raw) and raw[end] != '"':
+                end += 2 if raw[end] == "\\" else 1
+            if end < len(raw):
+                return _unquote_c_style(raw[1:end])
+        return raw.split("\t", 1)[0]
+
+    @staticmethod
     def _strip_diff_prefix(path: str, prefix: str) -> str:
         # Raw paths are kept as-is for validation (catches absolute paths)
         return path[len(prefix) :] if path.startswith(prefix) else path
+
+
+_C_ESCAPES = {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11, '"': 34, "\\": 92}
+
+
+def _unquote_c_style(body: str) -> str:
+    """Decode the inside of a git C-quoted path (backslash and octal escapes)."""
+    out = bytearray()
+    i = 0
+    while i < len(body):
+        char = body[i]
+        if char == "\\" and i + 1 < len(body):
+            octal = body[i + 1 : i + 4]
+            if len(octal) == 3 and all(c in "01234567" for c in octal):
+                out.append(int(octal, 8) & 0xFF)
+                i += 4
+                continue
+            if body[i + 1] in _C_ESCAPES:
+                out.append(_C_ESCAPES[body[i + 1]])
+                i += 2
+                continue
+        out.extend(char.encode())
+        i += 1
+    return out.decode(errors="replace")

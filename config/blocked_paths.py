@@ -1,3 +1,5 @@
+import posixpath
+
 BLOCKED_DIRECTORIES: list[str] = [
     ".github/workflows",
     "infra",
@@ -22,7 +24,8 @@ BLOCKED_EXTENSIONS: list[str] = [
 
 
 def is_path_blocked(path: str) -> bool:
-    normalized = path.strip("/")
+    # git apply writes "a//b" to "a/b", so compare the collapsed path
+    normalized = posixpath.normpath(path).strip("/")
 
     for blocked_dir in BLOCKED_DIRECTORIES:
         if normalized.startswith(blocked_dir + "/") or normalized == blocked_dir:
