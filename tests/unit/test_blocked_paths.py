@@ -25,3 +25,10 @@ def test_allowed_paths():
     assert is_path_blocked("tests/test_api.py") is False
     assert is_path_blocked("src/utils.py") is False
     assert is_path_blocked("README.md") is False
+
+
+def test_unnormalized_blocked_paths():
+    assert is_path_blocked(".github//workflows/ci.yml") is True
+    assert is_path_blocked("./.github/workflows/ci.yml") is True
+    assert is_path_blocked(".github/./workflows/ci.yml") is True
+    assert is_path_blocked("app//.env") is True

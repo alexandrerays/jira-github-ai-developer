@@ -109,3 +109,46 @@ def test_removed_line_starting_with_dashes_is_not_a_path(validator):
         "--- a/app/queries.py\n+++ b/app/queries.py\n@@ -1,2 +1 @@\n--- old comment\n SELECT 1\n"
     )
     assert validator.validate(patch, ["app/queries.py"]) == ["app/queries.py"]
+
+
+def test_header_with_timestamp_still_checks_blocked_path(validator):
+    # git apply accepts a tab and timestamp after the path and edits .env
+    patch = (
+        "--- a/.env\t2024-01-01 00:00:00\n"
+        "+++ b/.env\t2024-01-01 00:00:00\n"
+        "@@ -1 +1 @@\n"
+        "-X=1\n"
+        "+X=2\n"
+    )
+    with pytest.raises(PatchValidationError, match="Blocked path: .env"):
+        validator.validate(patch, [])
+
+
+def test_quoted_header_path_still_checks_blocked_path(validator):
+    # git apply accepts C-quoted paths and edits .env
+    patch = '--- "a/.env"\n+++ "b/.env"\n@@ -1 +1 @@\n-X=1\n+X=2\n'
+    with pytest.raises(PatchValidationError, match="Blocked path: .env"):
+        validator.validate(patch, [])
+
+
+def test_quoted_path_with_escapes_is_unquoted(validator):
+    patch = '--- "a/docs/caf\\303\\251 \\"menu\\".md"\n+++ "b/docs/caf\\303\\251 \\"menu\\".md"\n'
+    assert validator.validate(patch, []) == ['docs/café "menu".md']
+
+
+def test_quoted_rename_of_blocked_file_rejected(validator):
+    patch = (
+        'diff --git "a/.env" b/config.txt\n'
+        "similarity index 100%\n"
+        'rename from ".env"\n'
+        "rename to config.txt\n"
+    )
+    with pytest.raises(PatchValidationError, match="Blocked path"):
+        validator.validate(patch, [])
+
+
+def test_doubled_slash_in_blocked_directory_rejected(validator):
+    # git apply writes b/.github//workflows/ci.yml to .github/workflows/ci.yml
+    patch = "+++ b/.github//workflows/ci.yml\n@@ -1 +1 @@\n-old\n+new"
+    with pytest.raises(PatchValidationError, match="Blocked path"):
+        validator.validate(patch, [])
